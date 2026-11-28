@@ -116,9 +116,17 @@ test("Fertile window: off by default, then on the calendar and the card, marked 
   await tab(page, "Today");
   await expect(visible(page, "fertile-now")).toHaveText("Fertile window (estimate, not birth control)");
   await visible(page, "cycle-card").getByRole("button", { name: "Period calendar" }).click();
-  await expect(dialog(page).locator(".cal-day.ovulation")).toHaveCount(1);
-  expect(await dialog(page).locator(".cal-day.fertile").count()).toBeGreaterThanOrEqual(5);
-  await expect(dialog(page).getByLabel(/: likely ovulation$/)).toHaveCount(1);
+  // Ovulation (day 14) can fall in next month: count this month and the next together.
+  const marks = async (sel: string) => {
+    const here = await dialog(page).locator(sel).count();
+    await dialog(page).getByRole("button", { name: "Next month" }).click();
+    const next = await dialog(page).locator(sel).count();
+    await dialog(page).getByRole("button", { name: "Previous month" }).click();
+    return here + next;
+  };
+  await expect.poll(() => marks(".cal-day.ovulation")).toBe(1);
+  expect(await marks(".cal-day.fertile")).toBeGreaterThanOrEqual(5);
+  expect(await marks('[aria-label$=": likely ovulation"]')).toBe(1);
   await expect(dialog(page)).toContainText("It is not a method of birth control.");
   expect(errors).toEqual([]);
 });

@@ -25,6 +25,8 @@ export default defineConfig({
     // Fail fast with a clear message if an element never appears.
     actionTimeout: 15_000,
     screenshot: "only-on-failure",
+    // A machine whose Chromium doesn't match this Playwright version can point at its own.
+    ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {}),
   },
   projects: [
     { name: "iPhone 14", use: { ...devices["iPhone 14"], browserName: "chromium" } },
